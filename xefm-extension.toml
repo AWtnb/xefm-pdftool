@@ -34,4 +34,4 @@ updates = "github:AWtnb/xefm-pdftool"
 "pdftool.unzip" = { menus = ["file", "context"], label = "Separate odd/even PDF pages…", when = "entry" }
 
 [requires]
-python_packages = ["pikepdf>=9.0"]
+python_packages = ["pikepdf>=9.0", "lxml<6.2"]

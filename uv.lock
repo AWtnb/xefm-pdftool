@@ -626,6 +626,7 @@ name = "xefm-pdftool"
 version = "0.1.5"
 source = { editable = "." }
 dependencies = [
+    { name = "lxml" },
     { name = "pikepdf", version = "10.13.0.post1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "pikepdf", version = "10.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
@@ -636,7 +637,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pikepdf", specifier = ">=9.0" }]
+requires-dist = [
+    { name = "lxml", specifier = "<6.2" },
+    { name = "pikepdf", specifier = ">=9.0" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
