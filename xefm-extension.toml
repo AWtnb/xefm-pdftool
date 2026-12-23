@@ -1,6 +1,6 @@
 [extension]
 id = "xefm-pdftool"
-version = "0.1.8"
+version = "0.1.9"
 api_version = 1
 name = "xefm-pdftool"
 description = "Edit and transform PDF files"
