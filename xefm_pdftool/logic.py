@@ -595,12 +595,9 @@ def spread_pages_pdf(
             for source_page, placement in zip(pair, placements):
                 form = source_page.as_form_xobject()
                 form["/BBox"] = pikepdf.Array(_page_box(source_page))
-                add_overlay = getattr(spread, "add_overlay")
-                add_overlay(
+                spread.add_overlay(
                     form,
                     pikepdf.Rectangle(*placement),
-                    shrink=False,
-                    expand=False,
                 )
             if progress:
                 progress(
