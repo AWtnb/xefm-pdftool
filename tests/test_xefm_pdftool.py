@@ -319,6 +319,24 @@ def test_split_and_spread_pages(tmp_path):
         assert len(spread.pages) == 1
 
 
+def test_spread_does_not_scale_pages_to_fill_different_height(tmp_path):
+    source = tmp_path / "source.pdf"
+    target = tmp_path / "spread.pdf"
+    document = pikepdf.Pdf.new()
+    document.add_blank_page(page_size=(612, 792))
+    document.add_blank_page(page_size=(612, 396))
+    document.save(source)
+    document.close()
+
+    spread_pages_pdf(source, target)
+
+    with pikepdf.Pdf.open(target) as spread:
+        contents = spread.pages[0].Contents.read_bytes()
+
+    assert b"1 0 0 1 612 0 cm" in contents
+    assert b"0.5 0 0 0.5" not in contents
+
+
 @pytest.mark.parametrize(
     ("index", "vertical", "opposite"),
     [

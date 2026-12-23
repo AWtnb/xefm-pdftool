@@ -592,6 +592,8 @@ def spread_pages_pdf(
                 spread.add_overlay(
                     form,
                     pikepdf.Rectangle(*placement),
+                    shrink=False,  # ty: ignore[unknown-argument]
+                    expand=False,  # ty: ignore[unknown-argument]
                 )
             if progress:
                 progress(
