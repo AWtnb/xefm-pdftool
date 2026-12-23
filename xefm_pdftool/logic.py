@@ -86,7 +86,7 @@ def _page_indices(ranges: Sequence[tuple[int, int]]) -> list[int]:
     return indices
 
 
-def _open_pdf(path: Path):
+def _open_pdf(path: Path, ignore_rotation: bool = True):
     try:
         document = pikepdf.Pdf.open(path)
     except pikepdf.PasswordError as exc:
@@ -94,6 +94,9 @@ def _open_pdf(path: Path):
     if not len(document.pages):
         document.close()
         raise ValueError(f"PDF has no pages: {path.name}")
+    if ignore_rotation:
+        for page in document.pages:
+            page.obj["/Rotate"] = 0
     return document
 
 
@@ -210,7 +213,7 @@ def rotate_pdf(
     if not isinstance(degrees, int) or degrees % 90:
         raise ValueError("Rotation must be a multiple of 90 degrees.")
     _ensure_distinct_outputs([source], [target])
-    document = _open_pdf(source)
+    document = _open_pdf(source, ignore_rotation=False)
     try:
         selected = None
         if page_ranges is not None:
@@ -592,8 +595,6 @@ def spread_pages_pdf(
                 spread.add_overlay(
                     form,
                     pikepdf.Rectangle(*placement),
-                    shrink=False,  # ty: ignore[unknown-argument]
-                    expand=False,  # ty: ignore[unknown-argument]
                 )
             if progress:
                 progress(

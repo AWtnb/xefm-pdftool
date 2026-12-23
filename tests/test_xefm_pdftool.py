@@ -319,6 +319,21 @@ def test_split_and_spread_pages(tmp_path):
         assert len(spread.pages) == 1
 
 
+def test_non_rotate_operations_ignore_source_rotation(tmp_path):
+    source = tmp_path / "source.pdf"
+    target = tmp_path / "spread.pdf"
+    document = pikepdf.Pdf.new()
+    page = document.add_blank_page(page_size=(612, 792))
+    page.obj["/Rotate"] = 270
+    document.save(source)
+    document.close()
+
+    spread_pages_pdf(source, target)
+
+    with pikepdf.Pdf.open(target) as spread:
+        assert int(spread.pages[0].obj.get("/Rotate", 0)) == 0
+
+
 def test_spread_does_not_scale_pages_to_fill_different_height(tmp_path):
     source = tmp_path / "source.pdf"
     target = tmp_path / "spread.pdf"
