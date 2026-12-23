@@ -319,21 +319,6 @@ def test_split_and_spread_pages(tmp_path):
         assert len(spread.pages) == 1
 
 
-def test_non_rotate_operations_ignore_source_rotation(tmp_path):
-    source = tmp_path / "source.pdf"
-    target = tmp_path / "spread.pdf"
-    document = pikepdf.Pdf.new()
-    page = document.add_blank_page(page_size=(612, 792))
-    page.obj["/Rotate"] = 270
-    document.save(source)
-    document.close()
-
-    spread_pages_pdf(source, target)
-
-    with pikepdf.Pdf.open(target) as spread:
-        assert int(spread.pages[0].obj.get("/Rotate", 0)) == 0
-
-
 def test_spread_does_not_scale_pages_to_fill_different_height(tmp_path):
     source = tmp_path / "source.pdf"
     target = tmp_path / "spread.pdf"
@@ -350,6 +335,23 @@ def test_spread_does_not_scale_pages_to_fill_different_height(tmp_path):
 
     assert b"1 0 0 1 612 0 cm" in contents
     assert b"0.5 0 0 0.5" not in contents
+
+
+def test_spread_swaps_dimensions_for_rotated_pages(tmp_path):
+    source = tmp_path / "source.pdf"
+    target = tmp_path / "spread.pdf"
+    document = pikepdf.Pdf.new()
+    for _ in range(2):
+        page = document.add_blank_page(page_size=(612, 792))
+        page.obj["/Rotate"] = 270
+    document.save(source)
+    document.close()
+
+    spread_pages_pdf(source, target)
+
+    with pikepdf.Pdf.open(target) as spread:
+        assert float(spread.pages[0].mediabox[2]) == pytest.approx(1584)
+        assert float(spread.pages[0].mediabox[3]) == pytest.approx(612)
 
 
 @pytest.mark.parametrize(

@@ -86,7 +86,7 @@ def _page_indices(ranges: Sequence[tuple[int, int]]) -> list[int]:
     return indices
 
 
-def _open_pdf(path: Path, ignore_rotation: bool = True):
+def _open_pdf(path: Path):
     try:
         document = pikepdf.Pdf.open(path)
     except pikepdf.PasswordError as exc:
@@ -94,9 +94,6 @@ def _open_pdf(path: Path, ignore_rotation: bool = True):
     if not len(document.pages):
         document.close()
         raise ValueError(f"PDF has no pages: {path.name}")
-    if ignore_rotation:
-        for page in document.pages:
-            page.obj["/Rotate"] = 0
     return document
 
 
@@ -213,7 +210,7 @@ def rotate_pdf(
     if not isinstance(degrees, int) or degrees % 90:
         raise ValueError("Rotation must be a multiple of 90 degrees.")
     _ensure_distinct_outputs([source], [target])
-    document = _open_pdf(source, ignore_rotation=False)
+    document = _open_pdf(source)
     try:
         selected = None
         if page_ranges is not None:
@@ -253,6 +250,15 @@ def _page_rotation(page: pikepdf.Page) -> int:
             return int(rotation)
         node = node.get("/Parent")
     return 0
+
+
+def _effective_page_size(page: pikepdf.Page) -> tuple[float, float]:
+    box = _page_box(page)
+    width = box[2] - box[0]
+    height = box[3] - box[1]
+    if _page_rotation(page) % 180:
+        return height, width
+    return width, height
 
 
 def _copy_page_indices(
@@ -559,11 +565,8 @@ def spread_pages_pdf(
             pair = [first, second]
             if opposite:
                 pair.reverse()
-            first_box, second_box = _page_box(pair[0]), _page_box(pair[1])
-            first_width = first_box[2] - first_box[0]
-            first_height = first_box[3] - first_box[1]
-            second_width = second_box[2] - second_box[0]
-            second_height = second_box[3] - second_box[1]
+            first_width, first_height = _effective_page_size(pair[0])
+            second_width, second_height = _effective_page_size(pair[1])
             if vertical:
                 width = max(first_width, second_width)
                 height = first_height + second_height
@@ -592,9 +595,12 @@ def spread_pages_pdf(
             for source_page, placement in zip(pair, placements):
                 form = source_page.as_form_xobject()
                 form["/BBox"] = pikepdf.Array(_page_box(source_page))
-                spread.add_overlay(
+                add_overlay = getattr(spread, "add_overlay")
+                add_overlay(
                     form,
                     pikepdf.Rectangle(*placement),
+                    shrink=False,
+                    expand=False,
                 )
             if progress:
                 progress(
